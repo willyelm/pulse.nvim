@@ -61,11 +61,9 @@ execute = function(item)
 end
 
 function M.on_submit(ctx)
-	local raw = (ctx.input and ctx.input:get_value()) or ctx.query or ""
+	-- Like the native cmdline: a row you moved to runs, otherwise what you typed.
+	local raw = (ctx.item and ctx.item.command) or (ctx.input and ctx.input:get_value()) or ctx.query or ""
 	raw = vim.trim(tostring(raw)):gsub("^:", "")
-	if raw == "" and ctx.item and ctx.item.command then
-		raw = ctx.item.command
-	end
 	if vim.trim(tostring(raw)) == "" then
 		return
 	end

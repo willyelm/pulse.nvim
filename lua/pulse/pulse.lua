@@ -845,7 +845,8 @@ local function apply_view_model(vm)
 		state.pending_selected_key = nil
 	elseif query_changed then
 		state.list.viewport_top = 1
-		state.list:set_selected(vm.item_stats.first_index or ((vm.mod and vm.mod.allow_empty_selection == true) and 0 or 1))
+		local empty = vm.mod and vm.mod.allow_empty_selection == true
+		state.list:set_selected(empty and 0 or vm.item_stats.first_index or 1)
 	elseif vm.mode_switched then
 		state.list:set_selected((vm.mod and vm.mod.allow_empty_selection == true) and 0 or 1)
 	elseif vm.selected_key then
