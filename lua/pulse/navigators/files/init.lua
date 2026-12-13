@@ -191,26 +191,34 @@ function M.total_count(state, panel_name)
 	return items.total_count(state, panel_name)
 end
 
+-- Replaces Neovim's directory browser (:h dir-disable).
 function M.setup_directory_hijack(opts)
-	local group = vim.api.nvim_create_augroup("PulseFilesDirectoryHijack", { clear = true })
-	vim.api.nvim_create_autocmd({ "VimEnter", "BufEnter" }, {
+	local group = vim.api.nvim_create_augroup("PulseFilesDirectory", { clear = true })
+	local function enabled()
+		return opts and opts.is_enabled and opts.is_enabled()
+	end
+	-- dir.lua loads after user config.
+	vim.api.nvim_create_autocmd("VimEnter", {
 		group = group,
+		once = true,
+		callback = function()
+			if enabled() then
+				pcall(vim.api.nvim_del_augroup_by_name, "nvim.dir")
+			end
+		end,
+	})
+	vim.api.nvim_create_autocmd("FileType", {
+		group = group,
+		pattern = "directory",
 		callback = function(args)
-			if not (opts and opts.is_enabled and opts.is_enabled()) then
+			if not enabled() then
 				return
 			end
-			if vim.b[args.buf].pulse_directory_hijacked then
-				return
-			end
+			local path = vim.api.nvim_buf_get_name(args.buf)
 			vim.schedule(function()
 				if not vim.api.nvim_buf_is_valid(args.buf) then
 					return
 				end
-				local path = vim.api.nvim_buf_get_name(args.buf)
-				if path == "" or vim.fn.isdirectory(path) ~= 1 then
-					return
-				end
-				vim.b[args.buf].pulse_directory_hijacked = true
 				vim.cmd("silent keepalt enew")
 				if vim.api.nvim_buf_is_valid(args.buf) then
 					pcall(vim.api.nvim_buf_delete, args.buf, { force = true })
