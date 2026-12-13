@@ -22,6 +22,13 @@
 
 
 
+
+## [0.18.1] - 2026-12-13
+
+### Changed
+
+- fix: stop running searches when Pulse closes
+
 ## [0.18.0] - 2026-12-13
 
 ### New
@@ -206,11 +213,4 @@
 ### New
 
 - improve commit prompt mode
-
-## [0.8.0] - 2026-07-04
-
-### New
-
-- add git stage/unstage and commit actions
-- add prompt mode for panel actions
 
