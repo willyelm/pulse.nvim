@@ -49,6 +49,7 @@ execute = function(item)
 	if ex == "" then
 		return false
 	end
+	vim.fn.histadd(":", ex)
 	vim.schedule(function()
 		local ok, err = pcall(function()
 			vim.cmd(ex)
