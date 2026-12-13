@@ -21,6 +21,27 @@
 
 
 
+
+## [0.18.0] - 2026-12-13
+
+### New
+
+- add commands run from Pulse to the ':' history
+- complete arguments with Neovim's cmdline completion
+- show vim.ui.select menus in Pulse with the ui_select option
+
+### Changed
+
+- fix(input): turn off autocomplete in Pulse's input
+- fix(commands): run the typed command unless a row was picked
+- fix: filter :Pulse completion by what is typed and drop duplicates
+- refactor: make the cmdline option a plain ':' mapping
+- refactor(files): stream rg --files through pulse.stream
+- refactor(live_grep): stream rg output with vim.async and vim.system
+- perf(fuzzy_search): rank lines with matchfuzzypos
+- refactor(files): take over directories through the directory filetype
+- refactor: require Neovim 0.13 and use vim.uv directly
+
 ## [0.17.0] - 2026-11-21
 
 ### New
@@ -192,11 +213,4 @@
 
 - add git stage/unstage and commit actions
 - add prompt mode for panel actions
-
-## [0.7.8] - 2026-07-03
-
-### Changed
-
-- fix: rename files_open to buffers and improve file preview for binary/big
-  files
 
