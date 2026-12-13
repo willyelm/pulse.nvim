@@ -57,13 +57,13 @@ require("pulse").setup({})
 
 ```lua
 require("pulse").setup({
-  cmdline = true, -- Enable experimental ':' cmdline replacement
   position = "top",
   width = 0.70,
   height = 0.90,
   border = "rounded",
   workspace_label = false, -- Show workspace dir in main input
   keys = { fullscreen = "<C-f>" }, -- toggle fullscreen; another key, or false for none
+  cmdline = false, -- Open Pulse's command list on ":" in normal mode
 })
 ```
 
@@ -223,7 +223,6 @@ vim.g.loaded_netrwPlugin = 1
     "nvim-tree/nvim-web-devicons",
   },
   opts = {
-    cmdline = true,
     position = "top",
     height = 0.9,
     width = 0.7,

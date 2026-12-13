@@ -39,29 +39,6 @@ local function open_panel(initial_prompt, extra_opts, initial_panel)
 	}))
 end
 
-local function setup_cmdline_replacement()
-	vim.o.cmdheight = 0
-	local open_colon = function() open_panel(":") end
-	vim.keymap.set({ "n", "x", "o" }, ":", open_colon, { noremap = true, silent = true, desc = "Pulse Cmdline" })
-	vim.keymap.set("n", "q:", open_colon, { noremap = true, silent = true, desc = "Pulse Cmdline Window" })
-	local group = vim.api.nvim_create_augroup("PulseCmdlineReplace", { clear = true })
-	vim.api.nvim_create_autocmd("CmdlineEnter", {
-		group = group,
-		pattern = ":",
-		callback = function()
-			vim.schedule(function()
-				if vim.fn.mode() ~= "c" or vim.fn.getcmdtype() ~= ":" then
-					return
-				end
-				local line = vim.fn.getcmdline()
-				local esc = vim.api.nvim_replace_termcodes("<C-c>", true, false, true)
-				vim.api.nvim_feedkeys(esc, "n", false)
-				open_panel(":" .. line)
-			end)
-		end,
-	})
-end
-
 local function pulse_command(opts)
 	local name = (opts and opts.args and opts.args ~= "") and opts.args or nil
 	if not name then
@@ -121,7 +98,8 @@ function M.setup(opts)
 	})
 
 	if config.options.cmdline then
-		setup_cmdline_replacement()
+		-- Typed ":" only; mappings, macros and visual ranges keep the native cmdline.
+		vim.keymap.set("n", ":", function() open_panel(":") end, { desc = "Pulse commands" })
 	end
 	local files = registry().files
 	if files and type(files.setup_directory_hijack) == "function" then
