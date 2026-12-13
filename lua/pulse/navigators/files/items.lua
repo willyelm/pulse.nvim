@@ -2,7 +2,7 @@ local pulse = require("pulse")
 local context = require("pulse.context")
 local git = require("pulse.navigators.git.cmd")
 local git_util = require("pulse.navigators.git.util")
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 
 local M = {}
 local DIR_CACHE = {}

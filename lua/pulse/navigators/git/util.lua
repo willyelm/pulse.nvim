@@ -1,6 +1,6 @@
 local M = {}
 local git = require("pulse.navigators.git.cmd")
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 
 -- Untracked files larger than this skip the +N line count instead of being read synchronously.
 local MAX_COUNT_BYTES = 1024 * 1024

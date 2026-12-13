@@ -4,7 +4,7 @@ local git = require("pulse.navigators.git.cmd")
 local util = require("pulse.navigators.git.util")
 
 local M = {}
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 local HISTORY_PAGE_SIZE = 100
 local HISTORY_PREFETCH = 30
 local HISTORY_LIMIT = 5000

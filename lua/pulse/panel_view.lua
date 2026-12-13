@@ -1,7 +1,7 @@
 local M = {}
 M.__index = M
 local window = require("pulse.ui.window")
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 
 local MAX_PREVIEW_BYTES = 1024 * 1024
 

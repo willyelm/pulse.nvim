@@ -3,7 +3,7 @@ local actions = require("pulse.navigators.files.actions")
 local items = require("pulse.navigators.files.items")
 local sync = require("pulse.sync")
 local git = require("pulse.navigators.git.cmd")
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 
 local WATCHERS = {}
 local toggle_folder

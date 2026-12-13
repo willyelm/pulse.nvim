@@ -3,7 +3,7 @@
 -- Functions that resolve a repo take an optional `dir`; without one they use the panel's project directory
 -- (see set_dir), falling back to nvim's cwd.
 local M = {}
-local uv = vim.uv or vim.loop
+local uv = vim.uv
 
 local project_dir
 
