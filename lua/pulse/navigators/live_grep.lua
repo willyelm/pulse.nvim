@@ -2,6 +2,7 @@ local M = {}
 local nav = require("pulse.navigators.util")
 local view = require("pulse.panel_view")
 local context = require("pulse.context")
+local stream = require("pulse.stream")
 
 M.name = "live_grep"
 M.icon = "󰍉"
@@ -98,19 +99,11 @@ local function notify_update(state)
 	end)
 end
 
-local function stop_job(state)
-	if state.job and state.job > 0 then
-		pcall(vim.fn.jobstop, state.job)
+local function stop_search(state)
+	if state.task then
+		state.task:close()
 	end
-	state.job = nil
-end
-
-local function stop_timer(state)
-	if state.timer then
-		state.timer:stop()
-		state.timer:close()
-	end
-	state.timer = nil
+	state.task = nil
 end
 
 local function reset_results(state)
@@ -177,36 +170,9 @@ local function append_line(state, raw_line, query)
 	end
 end
 
--- Parses a stdout batch in slices, yielding between them so a big result burst never blocks typing.
-local CHUNK_SIZE = 200
-local function append_lines_chunked(state, lines, query, token, start_idx)
-	if token ~= state.token then
-		return
-	end
-	local last = math.min(start_idx + CHUNK_SIZE - 1, #lines)
-	for i = start_idx, last do
-		if #state.target >= RESULT_LIMIT then
-			state.stopped = true
-			stop_job(state)
-			notify_update(state)
-			return
-		end
-		append_line(state, lines[i], query)
-	end
-	if #state.target > 0 and state.target == state.items then
-		notify_update(state)
-	end
-	if last < #lines then
-		vim.schedule(function()
-			append_lines_chunked(state, lines, query, token, last + 1)
-		end)
-	end
-end
-
 -- `swap` keeps the current results on screen until the new run finishes (a replace-text edit reruns the same
 -- search; clearing first would flash an empty list and lose the selection on every keystroke).
-local function start_search(state, query, token, swap)
-	stop_job(state)
+local function run_search(state, query, swap)
 	state.target = {}
 	if not swap then
 		state.items = state.target
@@ -236,37 +202,25 @@ local function start_search(state, query, token, swap)
 	cmd[#cmd + 1] = pattern
 	cmd[#cmd + 1] = state.cwd or "."
 
-	state.job = vim.fn.jobstart(cmd, {
-		stdout_buffered = false,
-		on_stdout = function(_, data)
-			if token ~= state.token then
-				return
+	local code = stream.lines(cmd, function(lines)
+		for _, line in ipairs(lines) do
+			if #state.target >= RESULT_LIMIT then
+				state.stopped = true
+				return false
 			end
-			if not data or #data == 0 then
-				return
-			end
-			append_lines_chunked(state, data, pattern, token, 1)
-		end,
-		on_exit = function(_, code)
-			if token ~= state.token then
-				return
-			end
-			state.job = nil
-			state.items = state.target
-			-- A bad pattern shows empty results, not a notification: typing passes through invalid states constantly.
-			if not (code == 0 or code == 1 or state.stopped) then
-				state.items = {}
-				state.target = state.items
-			end
+			append_line(state, line, pattern)
+		end
+		if #state.target > 0 and state.target == state.items then
 			notify_update(state)
-		end,
-	})
+		end
+	end)
 
-	if state.job <= 0 then
-		state.job = nil
-		reset_results(state)
-		notify_update(state)
+	state.items = state.target
+	if not (code == 0 or code == 1 or state.stopped) then
+		state.items = {}
+		state.target = state.items
 	end
+	notify_update(state)
 end
 
 -- Search-and-replace, VS Code style. <C-r> enters a replace context: the search becomes the input's label and
@@ -472,7 +426,6 @@ function M.init(ctx)
 		cwd = cwd,
 		query = "",
 		items = {},
-		token = 0,
 		stopped = false,
 		update_scheduled = false,
 		-- In the replace context the search is fixed and the input is the replacement (nil: a plain search).
@@ -510,9 +463,7 @@ function M.items(state, query)
 	if q == "" then
 		state.query = ""
 		reset_results(state)
-		state.token = state.token + 1
-		stop_timer(state)
-		stop_job(state)
+		stop_search(state)
 		return state.provider
 	end
 
@@ -520,20 +471,10 @@ function M.items(state, query)
 		-- Only the replacement changed: keep the rows (and the selection) up until the new preview is in.
 		local swap = q == state.query and #state.items > 0
 		state.query, state.replacement = q, replacement
-		state.token = state.token + 1
-		local token = state.token
-
-		stop_timer(state)
-		---@diagnostic disable-next-line: undefined-field
-		state.timer = (vim.uv or vim.loop).new_timer()
-		state.timer:start(DEBOUNCE_MS, 0, function()
-			vim.schedule(function()
-				if token ~= state.token or state.query ~= q then
-					return
-				end
-				start_search(state, q, token, swap)
-			end)
-			stop_timer(state)
+		stop_search(state)
+		state.task = vim.async.run(function()
+			vim.async.sleep(DEBOUNCE_MS)
+			run_search(state, q, swap)
 		end)
 	end
 
@@ -544,8 +485,7 @@ function M.dispose(state)
 	if not state then
 		return
 	end
-	stop_timer(state)
-	stop_job(state)
+	stop_search(state)
 	reset_results(state)
 end
 
