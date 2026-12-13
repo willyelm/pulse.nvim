@@ -400,6 +400,19 @@ preview_in_source = function(item)
 end
 
 hide = function()
+	local select_scope = state.context and state.context.kind == "select" and state.context or nil
+	if select_scope then
+		state.context = nil
+		if state.input and select_scope.saved_prompt then
+			state.input:set_value(select_scope.saved_prompt, { move_cursor_end = true })
+		end
+		if not select_scope.done then
+			select_scope.done = true
+			vim.schedule(function()
+				select_scope.on_choice(nil, nil)
+			end)
+		end
+	end
 	if is_visible() then
 		local win = state.source_win
 		local buf = win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) or nil
@@ -751,6 +764,9 @@ end
 local function compute_view_model()
 	local prompt = state.input:get_value()
 	local mode_name, query = config.parse_prompt(prompt)
+	if state.context and state.context.kind == "select" then
+		mode_name, query = "select", prompt
+	end
 	local mod = state.registry[mode_name]
 	local current_context = panel.context_type(state.context)
 
@@ -1057,6 +1073,9 @@ local function bind_widgets()
 			on_left = function() return move_panel_from_input(-1) end,
 			on_right = function() return move_panel_from_input(1) end,
 			on_backspace = function(value)
+				if state.context and state.context.kind == "select" then
+					return value == ""
+				end
 				local scoped = nil
 				if state.current.mod and type(state.current.mod.input_context) == "function" then
 					scoped = state.current.mod.input_context(state.current.state, state.context)
@@ -1132,7 +1151,10 @@ local function show(opts)
 	bind_widgets()
 	state.input:bind_key("fullscreen", state.navigator_opts.keys.fullscreen, toggle_fullscreen)
 
-	if state.navigator_opts.initial_prompt and state.navigator_opts.initial_prompt ~= "" then
+	if state.context and state.context.kind == "select" then
+		state.context.saved_prompt = state.input:get_value()
+		state.input:set_value("")
+	elseif state.navigator_opts.initial_prompt and state.navigator_opts.initial_prompt ~= "" then
 		state.input:set_value(state.navigator_opts.initial_prompt, { move_cursor_end = true })
 	end
 

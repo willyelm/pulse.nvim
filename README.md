@@ -63,12 +63,28 @@ require("pulse").setup({
   border = "rounded",
   workspace_label = false, -- Show workspace dir in main input
   keys = { fullscreen = "<C-f>" }, -- toggle fullscreen; another key, or false for none
+  ui_select = false, -- Show vim.ui.select() menus in Pulse
   cmdline = false, -- Open Pulse's command list on ":" in normal mode
 })
 ```
 
 `keys.fullscreen` is handled inside Pulse's input, so it can't be bound from
 your own mappings.
+
+### vim.ui.select
+
+With `ui_select = true`, every `vim.ui.select()` menu opens in Pulse with fuzzy
+filtering. That covers LSP code actions from `gra`, spell suggestions from
+`z=`, `:tselect`, `:browse oldfiles`, `:recover` and any plugin that asks you to
+pick from a list. Type to filter, `<CR>` picks and `<Esc>` cancels. Every
+character you type filters the list, so a leading `:` or `>` doesn't switch
+navigators here.
+
+To set it up yourself instead, assign the function:
+
+```lua
+vim.ui.select = require("pulse").select
+```
 
 ## Navigators
 

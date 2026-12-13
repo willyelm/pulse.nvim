@@ -71,11 +71,25 @@ local function pulse_command(opts)
 	open_panel(next_prompt, extra_opts, panel_name)
 end
 
+--- vim.ui.select() in Pulse (`ui_select = true`).
+function M.select(items, opts, on_choice)
+	if not (items and #items > 0) then
+		vim.schedule(function()
+			on_choice(nil, nil)
+		end)
+		return
+	end
+	open_panel("", { context = context.select(items, opts, on_choice), initial_panel = "select" })
+end
+
 function M.setup(opts)
 	config.setup(opts)
 
 	local completions = {}
 	for mode_name, navigator_module in pairs(registry()) do
+		if mode_name == "select" then
+			goto continue
+		end
 		completions[#completions + 1] = mode_name
 		if navigator_module.panels then
 			for _, entry in ipairs(navigator_module.panels) do
@@ -85,6 +99,7 @@ function M.setup(opts)
 				end
 			end
 		end
+		::continue::
 	end
 	if registry().git then
 		completions[#completions + 1] = "git_review"
@@ -97,6 +112,9 @@ function M.setup(opts)
 		complete = function() return completions end,
 	})
 
+	if config.options.ui_select then
+		vim.ui.select = M.select
+	end
 	if config.options.cmdline then
 		-- Typed ":" only; mappings, macros and visual ranges keep the native cmdline.
 		vim.keymap.set("n", ":", function() open_panel(":") end, { desc = "Pulse commands" })

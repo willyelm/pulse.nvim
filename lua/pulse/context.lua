@@ -83,6 +83,22 @@ function M.replace(opts)
   }
 end
 
+-- `done`: on_choice already ran, so closing skips the cancel.
+function M.select(items, opts, on_choice)
+  opts = opts or {}
+  local prompt = (opts.prompt or "Select"):gsub("[:%s]+$", "")
+  return {
+    kind = "select",
+    name = prompt,
+    label = prompt,
+    icon = "󰒅",
+    items = items,
+    format_item = opts.format_item,
+    on_choice = on_choice,
+    done = false,
+  }
+end
+
 function M.workspace(path)
   path = normalize_path(path)
   if not path then

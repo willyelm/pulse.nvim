@@ -150,6 +150,9 @@ function M.context_type(ctx)
 	if ctx.kind == "replace" then
 		return "replace"
 	end
+	if ctx.kind == "select" then
+		return "select"
+	end
 	return "buffer"
 end
 

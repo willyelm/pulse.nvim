@@ -7,6 +7,7 @@ local M = {
 		workspace_label = false,
 		-- Handled inside the panel's input, so it can't be bound from your own mappings. A key, or false for none.
 		keys = { fullscreen = "<C-f>" },
+		ui_select = false,
 		cmdline = false,
 		-- Tab order follows how Neovim is usually used: the everyday navigation primitives first, then the
 		-- rest. The order of the panels a context shows comes from this list.
@@ -181,6 +182,12 @@ function M.setup(opts)
 		else
 			vim.notify("Pulse: invalid navigator entry in navigator list", vim.log.levels.WARN)
 		end
+	end
+
+	if not registry.select then
+		local select = require("pulse.navigators.select")
+		navigators[#navigators + 1] = select
+		registry.select = select
 	end
 
 	M.options.navigators = navigators

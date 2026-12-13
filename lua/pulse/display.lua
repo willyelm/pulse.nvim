@@ -122,6 +122,10 @@ local function display_command(item)
 	return row(string.format("%s :%s", ITEM_KIND.Command.icon, item.command), "", false)
 end
 
+local function display_select(item)
+	return row(item.label, "", false, item.matches)
+end
+
 local function display_code_action(item)
 	local icon, hl = icon_for_item("kind", "Function")
 	local ak = (item.action and item.action.kind) or ""
@@ -371,6 +375,7 @@ local RENDERERS = {
 	header = display_header,
 	command = display_command,
 	code_action = display_code_action,
+	select = display_select,
 	file = function(item) return mark_staged(item, display_file(item)) end,
 	folder = function(item) return mark_staged(item, display_folder(item)) end,
 	buffer = display_buffer,
