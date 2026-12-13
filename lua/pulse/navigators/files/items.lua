@@ -2,6 +2,7 @@ local pulse = require("pulse")
 local context = require("pulse.context")
 local git = require("pulse.navigators.git.cmd")
 local git_util = require("pulse.navigators.git.util")
+local stream = require("pulse.stream")
 local uv = vim.uv
 
 local M = {}
@@ -637,17 +638,11 @@ local function ensure_dir(node, name, path, ignored)
 	return child
 end
 
-local function stop_job(job)
-	if type(job) == "table" and job.kill then
-		pcall(job.kill, job, 15)
-	elseif type(job) == "number" and job > 0 then
-		pcall(vim.fn.jobstop, job)
-	end
-end
-
 local function stop_search_job(state)
-	stop_job(state._search_job)
-	state._search_job = nil
+	if state._search_task then
+		state._search_task:close()
+	end
+	state._search_task = nil
 end
 
 local function append_search_folder(state, rel)
@@ -760,13 +755,11 @@ local function build_search_items(state, ignored_map)
 end
 
 local function warm_search_query(state, query)
-	if state.search_query == query and (state.search_results ~= nil or state._search_job) then
+	if state.search_query == query and (state.search_results ~= nil or state._search_task) then
 		return
 	end
 	stop_search_job(state)
 	state.search_query = query
-	state._search_match_gen = (state._search_match_gen or 0) + 1
-	local gen = state._search_match_gen
 	local ignored_map = state.ignored or {}
 	local search_root = (state.context and state.context.kind == "folder" and state.context.path) or state.root
 	state.search_paths = {}
@@ -785,53 +778,34 @@ local function warm_search_query(state, query)
 		cmd[#cmd + 1] = "!" .. name
 	end
 	cmd[#cmd + 1] = search_root
-	state._search_job = vim.fn.jobstart(cmd, {
-		stdout_buffered = false,
-		stderr_buffered = true,
-		on_stdout = function(_, data)
-			if state._search_match_gen ~= gen or not data then
-				return
-			end
-			local changed = false
-			for _, path in ipairs(data) do
-				if path and path ~= "" then
+	local function update()
+		if state._on_update then
+			state._on_update()
+		end
+	end
+	state._search_task = vim.async.run(function()
+		stream.lines(cmd, function(paths)
+			local before = #state.search_paths + #state.search_folders
+			for _, path in ipairs(paths) do
+				if path ~= "" then
 					local rel = relative_path(state.root, path)
 					if match_path(rel) then
-						local prev_paths = #(state.search_paths or {})
-						local prev_folders = #(state.search_folders or {})
 						append_search_path(state, rel, query)
-						if #(state.search_paths or {}) ~= prev_paths or #(state.search_folders or {}) ~= prev_folders then
-							changed = true
-						end
 						if state.search_limited then
-							stop_search_job(state)
-							break
+							return false
 						end
 					end
 				end
 			end
-			if changed and state._on_update then
-				vim.schedule(state._on_update)
+			if #state.search_paths + #state.search_folders ~= before then
+				update()
 			end
-		end,
-		on_exit = function()
-			if state._search_match_gen ~= gen then
-				return
-			end
-			table.sort(state.search_paths or {}, sort_names)
-			table.sort(state.search_folders or {}, sort_names)
-			state._search_job = nil
-			if state._on_update then
-				vim.schedule(state._on_update)
-			end
-		end,
-	})
-	if type(state._search_job) ~= "number" or state._search_job <= 0 then
-		state._search_job = nil
-		if state._on_update then
-			vim.schedule(state._on_update)
-		end
-	end
+		end)
+		table.sort(state.search_paths, sort_names)
+		table.sort(state.search_folders, sort_names)
+		state._search_task = nil
+		update()
+	end)
 end
 
 local function collapsed_folder(node, compact)
@@ -989,7 +963,6 @@ function M.invalidate(state)
 	state.tree_provider = nil
 	state.search_query = nil
 	state.search_results = nil
-	state._search_match_gen = 0
 	stop_search_job(state)
 	state.search_paths = nil
 	state.search_folders = nil
@@ -1023,7 +996,6 @@ function M.items(state, query, panel_name)
 		state.search_folders = nil
 		state._search_seen_paths = nil
 		state._search_seen_folders = nil
-		state._search_match_gen = (state._search_match_gen or 0) + 1
 		stop_search_job(state)
 		return lazy_tree_rows(state)
 	end
