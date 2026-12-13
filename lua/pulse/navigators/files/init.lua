@@ -229,4 +229,10 @@ function M.setup_directory_hijack(opts)
 	})
 end
 
+function M.dispose(state)
+	if state then
+		items.stop_search(state)
+	end
+end
+
 return M

@@ -645,6 +645,14 @@ local function stop_search_job(state)
 	state._search_task = nil
 end
 
+-- An unfinished search is dropped so the next open runs it again.
+function M.stop_search(state)
+	if state._search_task then
+		stop_search_job(state)
+		state.search_query = nil
+	end
+end
+
 local function append_search_folder(state, rel)
 	if (#(state.search_paths or {}) + #(state.search_folders or {})) >= RESULT_LIMIT then
 		state.search_limited = true

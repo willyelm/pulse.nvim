@@ -413,6 +413,13 @@ hide = function()
 			end)
 		end
 	end
+	-- Stop background work such as rg.
+	for name, nav_state in pairs(state.states) do
+		local mod = state.registry[name]
+		if mod and type(mod.dispose) == "function" then
+			mod.dispose(nav_state)
+		end
+	end
 	if is_visible() then
 		local win = state.source_win
 		local buf = win and vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_buf(win) or nil
