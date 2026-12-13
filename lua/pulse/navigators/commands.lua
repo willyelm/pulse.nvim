@@ -109,8 +109,27 @@ function M.init(ctx)
 	return { history = history, commands = commands }
 end
 
+local MAX_ARGS = 500
+
+-- Past the command name, use the native cmdline completion for the argument.
+local function argument_items(query)
+	local base = query:match("^(.*%s)")
+	local ok, words = pcall(vim.fn.getcompletion, query, "cmdline")
+	if not ok then
+		return {}
+	end
+	local items = {}
+	for i = 1, math.min(#words, MAX_ARGS) do
+		items[i] = { kind = "command", command = base .. words[i] }
+	end
+	return items
+end
+
 function M.items(state, query)
 	query = query or ""
+	if query:find("^%S+%s") then
+		return argument_items(query)
+	end
 	local pulse = require("pulse")
 	local match = pulse.make_matcher(query, { ignore_case = true, plain = true })
 	local items, seen = {}, {}
