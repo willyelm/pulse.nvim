@@ -39,39 +39,15 @@ local function refresh_lines(state)
 	state.filename = vim.api.nvim_buf_get_name(bufnr)
 end
 
-local function fuzzy_score(haystack, n)
-	local h = string.lower(haystack or "")
-	local nlen = #n
-	if nlen == 0 or h == "" then
-		return nil
+-- 0-based char positions -> 1-based inclusive byte spans.
+local function byte_spans(line, positions)
+	local spans = {}
+	for _, pos in ipairs(positions) do
+		local first = vim.fn.byteidx(line, pos)
+		local next_char = vim.fn.byteidx(line, pos + 1)
+		spans[#spans + 1] = { first + 1, (next_char > first and next_char or first + 1) }
 	end
-
-	local pos = 1
-	local score = 0
-	local first_idx = nil
-	local prev_idx = nil
-	local cols = {}
-
-	for i = 1, nlen do
-		local c = n:sub(i, i)
-		local idx = h:find(c, pos, true)
-		if not idx then
-			return nil
-		end
-		if not first_idx then
-			first_idx = idx
-		end
-		cols[#cols + 1] = idx
-		score = score + 1
-		if prev_idx and idx == prev_idx + 1 then
-			score = score + 3
-		end
-		prev_idx = idx
-		pos = idx + 1
-	end
-
-	score = score - (first_idx or 1) * 0.01
-	return score, first_idx or 1, cols
+	return spans
 end
 
 function M.init(ctx)
@@ -107,40 +83,28 @@ function M.items(state, query)
 	if q == "" then
 		return {}
 	end
-	local ql = string.lower(q)
+	local entries = {}
+	for i, line in ipairs(state.lines or {}) do
+		entries[i] = { text = line, lnum = i }
+	end
+	local matches, positions = unpack(vim.fn.matchfuzzypos(entries, q, { key = "text", limit = MAX_RESULTS }))
 
 	local out = {}
-	for i, line in ipairs(state.lines or {}) do
-		local score, col, match_cols = fuzzy_score(line, ql)
-		if score then
-			out[#out + 1] = {
-				kind = "fuzzy_search",
-				filename = state.filename,
-				path = state.filename,
-				lnum = i,
-				col = col,
-				text = line,
-				leading = #(line:match("^%s*") or ""),
-				query = q,
-				score = score,
-				match_cols = match_cols,
-			}
-		end
+	for i, entry in ipairs(matches) do
+		local line = entry.text
+		local spans = byte_spans(line, positions[i])
+		out[i] = {
+			kind = "fuzzy_search",
+			filename = state.filename,
+			path = state.filename,
+			lnum = entry.lnum,
+			col = spans[1] and spans[1][1] or 1,
+			text = line,
+			leading = #(line:match("^%s*") or ""),
+			query = q,
+			match_cols = spans,
+		}
 	end
-
-	table.sort(out, function(a, b)
-		if a.score == b.score then
-			return (a.lnum or 0) < (b.lnum or 0)
-		end
-		return (a.score or 0) > (b.score or 0)
-	end)
-
-	if #out > MAX_RESULTS then
-		for i = #out, MAX_RESULTS + 1, -1 do
-			out[i] = nil
-		end
-	end
-
 	return out
 end
 
