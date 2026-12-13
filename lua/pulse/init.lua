@@ -105,11 +105,14 @@ function M.setup(opts)
 		completions[#completions + 1] = "git_review"
 	end
 	table.sort(completions)
+	completions = vim.fn.uniq(completions)
 
 	pcall(vim.api.nvim_del_user_command, "Pulse")
 	vim.api.nvim_create_user_command("Pulse", pulse_command, {
 		nargs = "?",
-		complete = function() return completions end,
+		complete = function(arglead)
+			return vim.tbl_filter(function(name) return vim.startswith(name, arglead) end, completions)
+		end,
 	})
 
 	if config.options.ui_select then
