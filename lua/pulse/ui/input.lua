@@ -84,6 +84,7 @@ function M.new(opts)
 
   window.configure_isolated_buffer(self.buf, { buftype = "prompt", modifiable = true, bufhidden = "hide" })
   vim.fn.prompt_setprompt(self.buf, self.prompt)
+  vim.bo[self.buf].autocomplete = false
 
   vim.api.nvim_create_autocmd({ "TextChangedI", "TextChanged" }, {
     group = self.augroup,
@@ -168,6 +169,7 @@ function M:set_win(win)
   end
   self.win = win
   vim.fn.prompt_setprompt(self.buf, self.prompt)
+  vim.bo[self.buf].autocomplete = false
   configure_window(self.win)
   self:set_addons(self.addons)
 end
@@ -182,6 +184,7 @@ function M:set_prompt(prompt, opts)
   self._mute_change = true
   self.prompt = prompt
   vim.fn.prompt_setprompt(self.buf, self.prompt)
+  vim.bo[self.buf].autocomplete = false
   if vim.api.nvim_buf_is_valid(self.buf) then
     local next_line = (self.prompt or "") .. tostring(value or "")
     if current_line(self.buf) ~= next_line then
