@@ -239,7 +239,7 @@ M.actions = {
 				local target = item
 				ctx.close()
 				vim.schedule(function()
-					require("pulse.navigators.git.review").open(target)
+					require("pulse.navigators.git.diff").open(target)
 				end)
 			end
 		end,

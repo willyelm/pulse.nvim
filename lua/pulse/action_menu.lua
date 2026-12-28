@@ -22,20 +22,48 @@ local function friendly_key(lhs)
 	return lhs:gsub("[<>]", ""):lower()
 end
 
--- Builds "key label  key label" text plus label highlight spans from {key, label} entries.
+function M.setup_hl()
+	local key = vim.api.nvim_get_hl(0, { name = "Special", link = false })
+	local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+	vim.api.nvim_set_hl(0, "PulseActionKey", {
+		fg = key.fg or normal.fg,
+		ctermfg = key.ctermfg or normal.ctermfg,
+		bold = true,
+		default = true,
+	})
+	vim.api.nvim_set_hl(0, "PulseActionLabel", {
+		fg = normal.fg,
+		ctermfg = normal.ctermfg,
+		default = true,
+	})
+end
+
+function M.setup()
+	M.setup_hl()
+	local group = vim.api.nvim_create_augroup("PulseActionHighlights", { clear = true })
+	vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = M.setup_hl })
+end
+
+-- All action surfaces use the same key and label text and highlights.
+function M.parts(entry)
+	return {
+		{ friendly_key(entry.key), "PulseActionKey" },
+		{ " " .. string.lower(tostring(entry.label or "")), "PulseActionLabel" },
+	}
+end
+
 function M.build_line(entries)
 	local chunks, spans, text_width = {}, {}, 0
 	for _, entry in ipairs(entries or {}) do
 		if #chunks > 0 then
-			chunks[#chunks + 1] = " "
-			text_width = text_width + 1
+			chunks[#chunks + 1] = "  "
+			text_width = text_width + 2
 		end
-		local key_text = friendly_key(entry.key)
-		local label_text = " " .. string.lower(tostring(entry.label or ""))
-		local text = key_text .. label_text
-		chunks[#chunks + 1] = text
-		spans[#spans + 1] = { hl = "LineNr", start_col = text_width + #key_text, end_col = text_width + #text }
-		text_width = text_width + #text
+		for _, part in ipairs(M.parts(entry)) do
+			chunks[#chunks + 1] = part[1]
+			spans[#spans + 1] = { hl = part[2], start_col = text_width, end_col = text_width + #part[1] }
+			text_width = text_width + #part[1]
+		end
 	end
 	return table.concat(chunks), spans
 end

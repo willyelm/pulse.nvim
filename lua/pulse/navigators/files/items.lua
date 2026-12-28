@@ -260,7 +260,7 @@ local function warm_tree_metadata(state)
 		return
 	end
 	state._metadata_loading = true
-	local cmd = { "git", "status", "--porcelain=v1", "-z", "--untracked-files=all" }
+	local cmd = vim.list_slice(git.status_args)
 	if state.opts.git.ignore then
 		cmd[#cmd + 1] = "--ignored=matching"
 	end
@@ -497,6 +497,8 @@ local function buffer_rows(state)
 		local row
 		if buftype == "terminal" then
 			row = buffer_item(state.opts, info, terminal_label(info.bufnr, info.name), "terminal #" .. info.bufnr, { terminal = true })
+		elseif vim.b[info.bufnr].pulse_git_review then
+			row = buffer_item(state.opts, info, info.name, "diff #" .. info.bufnr, { git_review = true })
 		elseif buftype == "" and info.name ~= "" then
 			if not is_filtered(info.name, state.opts) then
 				row = file_item(state.opts, info.name, relative_path(state.root, info.name), 0, false, true, nil)

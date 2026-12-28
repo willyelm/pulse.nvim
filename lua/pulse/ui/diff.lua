@@ -22,8 +22,8 @@ local function norm(lines)
 end
 local function rows_from_hunks(old_l, new_l, hunks, old_start, new_start)
   local rows, oi, ni = {}, 1, 1
-  local function push(old_ln, new_ln, sign, text)
-    rows[#rows + 1] = { old = old_ln, new = new_ln, sign = sign, text = text }
+  local function push(old_ln, new_ln, sign, text, hunk)
+    rows[#rows + 1] = { old = old_ln, new = new_ln, sign = sign, text = text, hunk = hunk }
   end
   local function flush_equal(to_oi, to_ni)
     while oi < to_oi and ni < to_ni do
@@ -38,8 +38,8 @@ local function rows_from_hunks(old_l, new_l, hunks, old_start, new_start)
     if ca == 0 then sa = sa + 1 end
     if cb == 0 then sb = sb + 1 end
     flush_equal(sa, sb)
-    for i = sa, sa + ca - 1 do push(old_start + i - 1, nil, "-", old_l[i] or "") end
-    for i = sb, sb + cb - 1 do push(nil, new_start + i - 1, "+", new_l[i] or "") end
+    for i = sa, sa + ca - 1 do push(old_start + i - 1, nil, "-", old_l[i] or "", h) end
+    for i = sb, sb + cb - 1 do push(nil, new_start + i - 1, "+", new_l[i] or "", h) end
     oi, ni = sa + ca, sb + cb
   end
   flush_equal(#old_l + 1, #new_l + 1)
@@ -69,7 +69,7 @@ local function add_hl(highlights, group, row, start_col, end_col, priority, hl_m
   highlights[#highlights + 1] = item
 end
 
-function M.from_lines(old_lines, new_lines, opts)
+function M.rows(old_lines, new_lines, opts)
   opts = opts or {}
   local old_l = norm(vim.deepcopy(old_lines))
   local new_l = norm(vim.deepcopy(new_lines))
@@ -81,8 +81,13 @@ function M.from_lines(old_lines, new_lines, opts)
   local ok, hunks = pcall(vim.diff, joined(old_l), joined(new_l), {
     result_type = "indices",
     algorithm = opts.algorithm or "myers",
+    indent_heuristic = opts.indent_heuristic,
   })
-  local rows = trim(rows_from_hunks(old_l, new_l, (ok and type(hunks) == "table") and hunks or {}, opts.old_start or 1, opts.new_start or 1), opts.context)
+  return trim(rows_from_hunks(old_l, new_l, (ok and type(hunks) == "table") and hunks or {}, opts.old_start or 1, opts.new_start or 1), opts.context)
+end
+
+function M.from_lines(old_lines, new_lines, opts)
+  local rows = M.rows(old_lines, new_lines, opts)
   if #rows == 0 then
     return { "No changes" }, {}, 1
   end
@@ -92,7 +97,7 @@ function M.from_lines(old_lines, new_lines, opts)
     if r.new and r.new > mn then mn = r.new end
   end
   local w_old, w_new = math.max(#tostring(mo), 2), math.max(#tostring(mn), 2)
-  local lines, highlights, focus = {}, {}, 1
+  local lines, highlights, focus = {}, {}, nil
   local g = M.groups()
   local styles = {
     ["+"] = { content = g.add, num = g.num_add, sign = g.add },
@@ -107,7 +112,7 @@ function M.from_lines(old_lines, new_lines, opts)
 
     add_hl(highlights, "LineNr", row, 0, num_end_col, PRIO_NUM - 1, "replace")
     if style then
-      if focus == 1 then focus = i end
+      focus = focus or i
       line = line .. string.rep(" ", CONTENT_PAD)
       add_hl(highlights, style.num, row, 0, num_end_col, PRIO_NUM, "replace")
       add_hl(highlights, style.sign, row, num_end_col, num_end_col + 3, PRIO_SIGN, "replace")
@@ -115,6 +120,6 @@ function M.from_lines(old_lines, new_lines, opts)
     end
     lines[i] = line
   end
-  return lines, highlights, focus
+  return lines, highlights, focus or 1
 end
 return M

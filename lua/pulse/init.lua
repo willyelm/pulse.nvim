@@ -48,7 +48,7 @@ local function pulse_command(opts)
 
 	-- Not a panel: opens the git review tab (staged vs working copy) on the current file.
 	if name == "git_review" then
-		require("pulse.navigators.git.review").open_current()
+		require("pulse.navigators.git.diff").open_current()
 		return
 	end
 
@@ -84,6 +84,7 @@ end
 
 function M.setup(opts)
 	config.setup(opts)
+	require("pulse.action_menu").setup()
 
 	local completions = {}
 	for mode_name, navigator_module in pairs(registry()) do

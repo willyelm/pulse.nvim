@@ -5,6 +5,9 @@
 local M = {}
 local uv = vim.uv
 
+-- Machine-readable status, parsed by util.parse_status_z.
+M.status_args = { "git", "status", "--porcelain=v1", "-z", "--untracked-files=all" }
+
 local project_dir
 
 local REPOS = {}

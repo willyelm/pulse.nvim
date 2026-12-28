@@ -74,11 +74,11 @@ your own mappings.
 ### vim.ui.select
 
 With `ui_select = true`, every `vim.ui.select()` menu opens in Pulse with fuzzy
-filtering. That covers LSP code actions from `gra`, spell suggestions from
-`z=`, `:tselect`, `:browse oldfiles`, `:recover` and any plugin that asks you to
-pick from a list. Type to filter, `<CR>` picks and `<Esc>` cancels. Every
-character you type filters the list, so a leading `:` or `>` doesn't switch
-navigators here.
+filtering. That covers LSP code actions from `gra`, spell suggestions from `z=`,
+`:tselect`, `:browse oldfiles`, `:recover` and any plugin that asks you to pick
+from a list. Type to filter, `<CR>` picks and `<Esc>` cancels. Every character
+you type filters the list, so a leading `:` or `>` doesn't switch navigators
+here.
 
 To set it up yourself instead, assign the function:
 
@@ -93,76 +93,111 @@ its own data source, display, and actions.
 
 You can configure which navigators to load and their config options.
 
-**Default navigators** (all loaded if not specified), and the command that opens each:
+**Default navigators** (all loaded if not specified), and the command that opens
+each:
 
-| Command | Navigator | Shows |
-| --- | --- | --- |
-| `:Pulse` | | Toggle Pulse |
-| `:Pulse files` | `files` | Project files and opened buffers |
-| `:Pulse marks` | `marks` | Your marks (`A`-`Z`, plus `a`-`z` in the current buffer) |
-| `:Pulse commands` | `commands` | Vim commands |
-| `:Pulse git` | `git` | Changes (status, diff, stage, commit, restore), branches, project and file history |
-| `:Pulse git_review` | `git` | The [review tab](#git-review) for the current buffer |
-| `:Pulse live_grep` | `live_grep` | Ripgrep search with `-g` globs and search-and-replace (see [Live Grep](#live-grep)) |
-| `:Pulse fuzzy_search` | `fuzzy_search` | Fuzzy search (current buffer) |
-| `:Pulse symbols` | `symbols` | Symbols (current buffer) |
-| `:Pulse workspace_symbols` | `workspace_symbols` | Workspace symbols |
-| `:Pulse diagnostics` | `diagnostics` | LSP diagnostics |
-| `:Pulse code_actions` | `code_actions` | Code actions (current buffer) |
+| Command                    | Navigator           | Shows                                                                               |
+| -------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| `:Pulse`                   |                     | Toggle Pulse                                                                        |
+| `:Pulse files`             | `files`             | Project files and opened buffers                                                    |
+| `:Pulse marks`             | `marks`             | Your marks (`A`-`Z`, plus `a`-`z` in the current buffer)                            |
+| `:Pulse commands`          | `commands`          | Vim commands                                                                        |
+| `:Pulse git`               | `git`               | Changes (status, diff, stage, commit, restore), branches, project and file history  |
+| `:Pulse git_review`        | `git`               | The [review tab](#git-review) for the current buffer                                |
+| `:Pulse live_grep`         | `live_grep`         | Ripgrep search with `-g` globs and search-and-replace (see [Live Grep](#live-grep)) |
+| `:Pulse fuzzy_search`      | `fuzzy_search`      | Fuzzy search (current buffer)                                                       |
+| `:Pulse symbols`           | `symbols`           | Symbols (current buffer)                                                            |
+| `:Pulse workspace_symbols` | `workspace_symbols` | Workspace symbols                                                                   |
+| `:Pulse diagnostics`       | `diagnostics`       | LSP diagnostics                                                                     |
+| `:Pulse code_actions`      | `code_actions`      | Code actions (current buffer)                                                       |
 
 ### Navigator keys
 
 **files**
 
-| Key | Action |
-| --- | --- |
-| `<C-a>` | Add a file or folder (asks with `vim.ui.input`) |
-| `<C-r>` | Rename (asks with `vim.ui.input`) |
-| `<C-d>` | Delete (asks with `confirm()`) |
-| `<C-c>` / `<C-x>` | Copy / cut |
-| `<C-v>` | Paste |
+| Key               | Action                                          |
+| ----------------- | ----------------------------------------------- |
+| `<C-a>`           | Add a file or folder (asks with `vim.ui.input`) |
+| `<C-r>`           | Rename (asks with `vim.ui.input`)               |
+| `<C-d>`           | Delete (asks with `confirm()`)                  |
+| `<C-c>` / `<C-x>` | Copy / cut                                      |
+| `<C-v>`           | Paste                                           |
 
 **marks**
 
-| Key | Action |
-| --- | --- |
+| Key     | Action          |
+| ------- | --------------- |
 | `<C-x>` | Delete the mark |
 
 **git**
 
-| Key | On | Action |
-| --- | --- | --- |
-| `<CR>` | changed file | Open the [review tab](#git-review) |
-| `<C-o>` | changed file | Open the file alone |
+| Key     | On           | Action                                                                                    |
+| ------- | ------------ | ----------------------------------------------------------------------------------------- |
+| `<CR>`  | changed file | Open the [review tab](#git-review)                                                        |
+| `<C-o>` | changed file | Open the file alone                                                                       |
 | `<C-c>` | status panel | Commit: opens a `gitcommit` buffer (`:w` commits, `:q` aborts), then the panel comes back |
-| `<CR>` | branch | Check it out (a remote branch is tracked, creating the local branch the first time) |
-| `<Tab>` | branch | Browse its history as a scoped view; the row at the top goes back |
-| `<C-d>` | local branch | Delete with `git branch -d` (unmerged or checked-out-elsewhere branches are refused) |
+| `<CR>`  | branch       | Check it out (a remote branch is tracked, creating the local branch the first time)       |
+| `<Tab>` | branch       | Browse its history as a scoped view; the row at the top goes back                         |
+| `<C-d>` | local branch | Delete with `git branch -d` (unmerged or checked-out-elsewhere branches are refused)      |
 
-A remote branch identical to its local copy isn't listed. Remote branches
-can't be deleted from here.
+A remote branch identical to its local copy isn't listed. Remote branches can't
+be deleted from here.
 
 ### Git review
 
-A tab with the staged version (left) and the whole working file (right) in
-native diff mode. The right side is your normal buffer: edit and `:w` as usual.
-Changes written to disk by another tool (e.g. an AI agent) reload live.
+A single tab showing the whole file against the staged version. The working file
+is directly editable in both layouts, using normal Neovim editing keys and `:w`.
+The default side-by-side layout shows the staged version on the left and the
+editable working file on the right. In the optional inline layout, removed code
+appears as virtual rows next to the editable working lines. Both layouts show
+`+` and `-` signs beside changed line numbers. The native tabline is hidden
+while the review is active. Both modes support the same review actions and live
+reload of changes written by another tool.
+
+```lua
+require("pulse").setup({
+  navigators = {
+    git = { diff_mode = "inline" }, -- "side" (default) or "inline"
+  },
+})
+```
 
 Open it with `<CR>` on a changed file in the git status panel, or
 `:Pulse git_review` for the current buffer.
 
-| Key | Action |
-| --- | --- |
-| `]c` / `[c` | Next / previous hunk |
-| `]f` / `[f` | Next / previous changed file |
-| `do` | Revert the hunk to the staged version |
-| `dp`, then `:w` in the left pane | Stage that hunk |
-| `<leader>s` | Save and stage the whole file |
+| Key         | Action                                                 |
+| ----------- | ------------------------------------------------------ |
+| `]c` / `[c` | Next / previous hunk                                   |
+| `]f` / `[f` | Next / previous changed file                           |
+| `dr`        | Restore the selected line to the staged version        |
+| `do`        | Restore the whole hunk to the staged version           |
+| `dp`        | Stage the selected hunk                                |
+| `<CR>`      | Open the working file from the staged side             |
+| `:w`        | Save the working file                                  |
+| `<leader>s` | Save and stage the whole file                          |
 | `<leader>v` | Mark the file viewed and jump to the next unviewed one |
-| `zi` | Fold / unfold unchanged lines |
-| `q` | Close |
+| `zi`        | Fold / unfold unchanged lines                          |
+| `:q`        | Close review                                           |
 
-Editing a file after marking it viewed clears the mark.
+For your own keys, map the actions. Where there's nothing to act on they only
+show a warning:
+
+```lua
+local function review(action)
+  return function()
+    require("pulse.navigators.git.diff")[action]()
+  end
+end
+vim.keymap.set("n", "<leader>ga", review("stage_hunk"), { desc = "Stage hunk" })
+vim.keymap.set("n", "<leader>gr", review("restore_hunk"), { desc = "Restore hunk" })
+vim.keymap.set("n", "<leader>gR", review("restore_line"), { desc = "Restore line" })
+vim.keymap.set("n", "<leader>gA", review("stage_file"), { desc = "Stage file" })
+```
+
+In inline mode, actions for pure deletions appear on the nearby working line.
+Restored changes are saved when the working buffer has no other unsaved edits.
+They remain undoable in the working buffer. Editing a viewed file clears its
+mark.
 
 To load a specific set only:
 
@@ -367,6 +402,10 @@ Pulse-specific groups are only used where it needs custom UI treatment:
 
 - `PulseAction` - The copied or cut label on a file or folder (links to
   `Keyword` by default)
+- `PulseActionKey` - Bold shortcut keys across all action surfaces (uses
+  `Special` foreground)
+- `PulseActionLabel` - Action labels across all action surfaces (uses `Normal`
+  foreground)
 - `PulseDiffAdd`
 - `PulseDiffDelete`
 - `PulseDiffNAdd` - Secondary background for added lines in diff

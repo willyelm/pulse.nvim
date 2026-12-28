@@ -150,7 +150,6 @@ local function worktree_stamps(items)
 	return table.concat(parts, "\n")
 end
 
-local STATUS_ARGS = { "git", "status", "--porcelain=v1", "-z", "--untracked-files=all" }
 
 -- Refetches status and per-file counts. Normally both git calls run concurrently (fastest refresh). With
 -- `quiet` (background polling) status runs alone first, and the numstat is skipped when neither the status
@@ -202,7 +201,7 @@ local function warm_status_all(state, quiet)
 	end
 
 	if quiet then
-		git.spawn(STATUS_ARGS, function(result)
+		git.spawn(git.status_args, function(result)
 			local text = result.code == 0 and (result.stdout or "") or nil
 			state.status_error = not text and failure_text(result) or nil
 			vim.schedule(function()
@@ -236,7 +235,7 @@ local function warm_status_all(state, quiet)
 			end)
 		end
 	end
-	git.spawn(STATUS_ARGS, function(result)
+	git.spawn(git.status_args, function(result)
 		status_text = result.code == 0 and (result.stdout or "") or nil
 		state.status_error = not status_text and failure_text(result) or nil
 		part_done()

@@ -160,6 +160,11 @@ function M.close_buffer(ctx)
 	if not item then
 		return true
 	end
+	if item.git_review then
+		ctx.close()
+		require("pulse.navigators.git.diff").close()
+		return true
+	end
 	-- Buffer rows (terminals and other non-file buffers) carry their number; file rows are found by path.
 	local src = selected_path(ctx)
 	local bufnr = item.bufnr or (src and vim.fn.bufnr(src)) or -1
@@ -318,6 +323,14 @@ function M.preview(ctx, toggle_folder)
 end
 
 function M.open(ctx, toggle_folder)
+	if ctx.item and ctx.item.git_review then
+		ctx.close()
+		local win = vim.fn.win_findbuf(ctx.item.bufnr)[1]
+		if win and vim.api.nvim_win_is_valid(win) then
+			vim.api.nvim_set_current_win(win)
+		end
+		return
+	end
 	if toggle_folder(ctx) then
 		return
 	end
@@ -377,7 +390,7 @@ function M.mode_actions(ctx, toggle_folder)
 				return item_label(next, "view", "preview")
 			end,
 			when = function(next)
-				return next and next.item ~= nil
+				return next and next.item ~= nil and not next.item.git_review
 			end,
 			run = function(next)
 				return M.preview(next, toggle_folder)
