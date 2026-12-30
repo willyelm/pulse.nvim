@@ -249,18 +249,6 @@ local function teardown()
 	return r
 end
 
-local function restore_window(r, win)
-	if not win or not vim.api.nvim_win_is_valid(win) then
-		return
-	end
-	if vim.wo[win].diff then
-		style.diffoff(win)
-	end
-	for name, value in pairs(r.window_options) do
-		vim.wo[win][name] = value
-	end
-end
-
 local function close_left(r)
 	if r.left and vim.api.nvim_win_is_valid(r.left) then
 		vim.api.nvim_win_close(r.left, true)
@@ -287,7 +275,7 @@ function M.close()
 		end
 		vim.bo[r.work].buflisted = true
 		vim.api.nvim_win_set_buf(win, r.work)
-		restore_window(r, win)
+		style.restore(win, r.window_options)
 	end
 end
 
@@ -428,7 +416,7 @@ local function watch_events(buf, win, left)
 			if current_win == R.win and vim.api.nvim_get_current_buf() ~= R.work then
 				-- Switching the review window to an unrelated buffer ends the review.
 				local r = teardown()
-				restore_window(r, current_win)
+				style.restore(current_win, r.window_options)
 				close_left(r)
 			elseif current_win == R.win or current_win == R.left then
 				keys.map(R)

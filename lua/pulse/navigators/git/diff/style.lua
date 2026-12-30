@@ -61,6 +61,19 @@ function M.diffoff(win)
 	end)
 end
 
+-- Puts back the options a window had before the diff styled it.
+function M.restore(win, options)
+	if not win or not vim.api.nvim_win_is_valid(win) then
+		return
+	end
+	if vim.wo[win].diff then
+		M.diffoff(win)
+	end
+	for name, value in pairs(options) do
+		vim.wo[win][name] = value
+	end
+end
+
 -- Options both panes and the inline view share.
 function M.base(win)
 	local wo = vim.wo[win]

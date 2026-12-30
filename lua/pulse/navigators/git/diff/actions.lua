@@ -2,6 +2,7 @@
 local repo = require("pulse.navigators.git.diff.repo")
 local hunk = require("pulse.navigators.git.diff.hunk")
 local cursor = require("pulse.navigators.git.diff.cursor")
+local style = require("pulse.navigators.git.diff.style")
 
 local M = {}
 
@@ -122,6 +123,8 @@ function M.edit(r)
 	vim.cmd("tab split")
 	vim.bo[r.work].buflisted = true
 	vim.api.nvim_win_set_buf(0, r.work)
+	-- The split copied the pane's options, diff mode included.
+	style.restore(vim.api.nvim_get_current_win(), r.window_options)
 	vim.api.nvim_win_set_cursor(0, { math.min(line, vim.api.nvim_buf_line_count(r.work)), 0 })
 end
 
