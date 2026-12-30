@@ -23,6 +23,17 @@
 
 
 
+
+## [0.19.0] - 2026-12-30
+
+### New
+
+- add an inline diff layout and mappable hunk actions to the review
+
+### Changed
+
+- fix(git): don't carry the diff's gutter into a file opened from the review
+
 ## [0.18.1] - 2026-12-13
 
 ### Changed
@@ -207,10 +218,4 @@
 - fix: improve internals of prompt mode
 - fix: correct highlight matches and share preview guards
 - refactor(git): improve status highlight, run numstat concurrently and share notify
-
-## [0.9.0] - 2026-07-04
-
-### New
-
-- improve commit prompt mode
 
